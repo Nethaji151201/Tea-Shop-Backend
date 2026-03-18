@@ -18,6 +18,8 @@ func NewOrderService() *OrderService {
 type OrderCreateRequest struct {
 	Order models.Order       `json:"order"`
 	Items []models.OrderItem `json:"items"`
+	FromDate string `json:"from_date"`
+	ToDate string `json:"to_date"`
 }
 
 func (s *OrderService) GetAllOrders() ([]models.Order, error) {

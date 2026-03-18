@@ -2,9 +2,11 @@ package controllers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"tea-shop-backend/apps/utils"
+	"tea-shop-backend/models"
 	"tea-shop-backend/services"
 )
 
@@ -21,11 +23,12 @@ func NewOrderController() *OrderController {
 func (c *OrderController) Handler(w http.ResponseWriter, r *http.Request) {
 	log := new(utils.Logger)
 	log.SetSid(r)
-	
-	// Setup CORS
+	log.Log(utils.INFO, "OrderHandler (+)")
+
 	(w).Header().Set("Access-Control-Allow-Origin", "*")
+	(w).Header().Set("Access-Control-Allow-Credentials", "true")
 	(w).Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-	(w).Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	(w).Header().Set("Access-Control-Allow-Headers", "Accept,Content-Type,Content-Length,Accept-Encoding,X-CSRF-Token,Authorization")
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
@@ -33,29 +36,55 @@ func (c *OrderController) Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	
+
+	var lErr error
+	var lRespRec models.ApiResponse
+	lRespRec.Status = "S"
+
 	switch r.Method {
 	case http.MethodGet:
-		orders, err := c.Service.GetAllOrders()
-		if err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"Status": "E", "ErrMsg": err.Error()})
-			return
+		{
+			lOrders, lErrGet := c.Service.GetAllOrders()
+			if lErrGet != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "OrderHandler - 001 " + lErrGet.Error()
+				log.Log(utils.ERROR, "OrderHandler - 001 "+lErrGet.Error())
+				goto marshal
+			}
+			lRespRec.Data = lOrders
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"Status": "S", "Data": orders})
-	
+
 	case http.MethodPost:
-		var req services.OrderCreateRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"Status": "E", "ErrMsg": "Invalid input"})
-			return
+		{
+			var lReq services.OrderCreateRequest
+			if lErrDec := json.NewDecoder(r.Body).Decode(&lReq); lErrDec != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "OrderHandler - 002 Invalid input"
+				log.Log(utils.ERROR, "OrderHandler - 002 Invalid input")
+				goto marshal
+			}
+			if lErrCrt := c.Service.CreateOrder(lReq); lErrCrt != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "OrderHandler - 003 " + lErrCrt.Error()
+				log.Log(utils.ERROR, "OrderHandler - 003 "+lErrCrt.Error())
+				goto marshal
+			}
+			lRespRec.Data = "Order created"
 		}
-		if err := c.Service.CreateOrder(req); err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"Status": "E", "ErrMsg": err.Error()})
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"Status": "S", "Data": "Order created"})
-	
+
 	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		{
+			lRespRec.Status = "E"
+			lRespRec.ErrMsg = "Invalid Method"
+		}
 	}
+
+marshal:
+	lData, lErr := json.Marshal(lRespRec)
+	if lErr != nil {
+		fmt.Fprintf(w, "Error taking data"+lErr.Error())
+	} else {
+		fmt.Fprintf(w, string(lData))
+	}
+	log.Log(utils.INFO, "OrderHandler (-)")
 }

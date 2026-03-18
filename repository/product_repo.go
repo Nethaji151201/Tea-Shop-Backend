@@ -17,8 +17,8 @@ func (r *ProductRepository) GetAllProducts() ([]models.Product, error) {
 	return products, err
 }
 
-func (r *ProductRepository) CreateProduct(product *models.Product) error {
-	return db.GDB.Create(product).Error
+func (r *ProductRepository) CreateProducts(pProducts []models.Product) error {
+	return db.GDB.Create(&pProducts).Error
 }
 
 func (r *ProductRepository) UpdateProduct(id int, product *models.Product) error {

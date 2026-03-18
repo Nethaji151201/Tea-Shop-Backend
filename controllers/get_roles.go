@@ -2,10 +2,11 @@ package controllers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
-	"strings"
 
 	"tea-shop-backend/apps/utils"
+	"tea-shop-backend/models"
 	"tea-shop-backend/services"
 )
 
@@ -22,11 +23,12 @@ func NewRoleController() *RoleController {
 func (c *RoleController) Handler(w http.ResponseWriter, r *http.Request) {
 	log := new(utils.Logger)
 	log.SetSid(r)
-	
-	// Setup CORS
+	log.Log(utils.INFO, "RoleHandler (+)")
+
 	(w).Header().Set("Access-Control-Allow-Origin", "*")
-	(w).Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-	(w).Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	(w).Header().Set("Access-Control-Allow-Credentials", "true")
+	(w).Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+	(w).Header().Set("Access-Control-Allow-Headers", "Accept,Content-Type,Content-Length,Accept-Encoding,X-CSRF-Token,Authorization")
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
@@ -35,20 +37,36 @@ func (c *RoleController) Handler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 
-	// Determine method and ID
-	path := strings.TrimPrefix(r.URL.Path, "/roles")
-	path = strings.TrimPrefix(path, "/")
-	
+	var lErr error
+	var lRespRec models.ApiResponse
+	lRespRec.Status = "S"
+
 	switch r.Method {
 	case http.MethodGet:
-		roles, err := c.Service.GetAllRoles()
-		if err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": err.Error()})
-			return
+		{
+			lRoles, lErrGet := c.Service.GetAllRoles()
+			if lErrGet != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "RoleHandler - 001 " + lErrGet.Error()
+				log.Log(utils.ERROR, "RoleHandler - 001 "+lErrGet.Error())
+				goto marshal
+			}
+			lRespRec.Data = lRoles
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"status": "S", "data": roles})
-	
+
 	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		{
+			lRespRec.Status = "E"
+			lRespRec.ErrMsg = "Invalid Method"
+		}
 	}
+
+marshal:
+	lData, lErr := json.Marshal(lRespRec)
+	if lErr != nil {
+		fmt.Fprintf(w, "Error taking data"+lErr.Error())
+	} else {
+		fmt.Fprintf(w, string(lData))
+	}
+	log.Log(utils.INFO, "RoleHandler (-)")
 }

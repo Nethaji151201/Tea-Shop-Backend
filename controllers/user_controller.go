@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -24,11 +25,12 @@ func NewUserController() *UserController {
 func (c *UserController) Handler(w http.ResponseWriter, r *http.Request) {
 	log := new(utils.Logger)
 	log.SetSid(r)
-	
-	// Setup CORS
+	log.Log(utils.INFO, "UserHandler (+)")
+
 	(w).Header().Set("Access-Control-Allow-Origin", "*")
+	(w).Header().Set("Access-Control-Allow-Credentials", "true")
 	(w).Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-	(w).Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	(w).Header().Set("Access-Control-Allow-Headers", "Accept,Content-Type,Content-Length,Accept-Encoding,X-CSRF-Token,Authorization")
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusOK)
@@ -37,68 +39,109 @@ func (c *UserController) Handler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 
-	// Determine method and ID
-	path := strings.TrimPrefix(r.URL.Path, "/users")
-	path = strings.TrimPrefix(path, "/")
-	
-	brokerID, err := utils.GetBrokerID(r)
-	if err != nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": err.Error()})
-		return
+	var lErr error
+	var lRespRec models.ApiResponse
+	lRespRec.Status = "S"
+
+	lPath := strings.TrimPrefix(r.URL.Path, "/users")
+	lPath = strings.TrimPrefix(lPath, "/")
+
+	lBrokerID, lErr := utils.GetBrokerID(r)
+	if lErr != nil {
+		lRespRec.Status = "E"
+		lRespRec.ErrMsg = "UserHandler - 001 " + lErr.Error()
+		log.Log(utils.ERROR, "UserHandler - 001 "+lErr.Error())
+		goto marshal
 	}
 
 	switch r.Method {
 	case http.MethodGet:
-		users, err := c.Service.GetAllUsers(brokerID)
-		if err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": err.Error()})
-			return
+		{
+			lUsers, lErrGet := c.Service.GetAllUsers(lBrokerID)
+			if lErrGet != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 002 " + lErrGet.Error()
+				log.Log(utils.ERROR, "UserHandler - 002 "+lErrGet.Error())
+				goto marshal
+			}
+			lRespRec.Data = lUsers
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"status": "S", "data": users})
-	
+
 	case http.MethodPost:
-		var u models.User
-		if err := json.NewDecoder(r.Body).Decode(&u); err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": "Invalid input"})
-			return
+		{
+			var lUser models.User
+			if lErrDec := json.NewDecoder(r.Body).Decode(&lUser); lErrDec != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 003 Invalid input"
+				log.Log(utils.ERROR, "UserHandler - 003 Invalid input")
+				goto marshal
+			}
+			lUser.BrokerID = lBrokerID
+			if lErrCrt := c.Service.CreateUser(&lUser); lErrCrt != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 004 " + lErrCrt.Error()
+				log.Log(utils.ERROR, "UserHandler - 004 "+lErrCrt.Error())
+				goto marshal
+			}
+			lRespRec.Data = "User created"
 		}
-		u.BrokerID = brokerID
-		if err := c.Service.CreateUser(&u); err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": err.Error()})
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"status": "S", "data": "User created"})
-	
+
 	case http.MethodPut:
-		id, err := strconv.Atoi(path)
-		if err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": "Invalid ID"})
-			return
+		{
+			lID, lErrAtoi := strconv.Atoi(lPath)
+			if lErrAtoi != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 005 Invalid ID"
+				log.Log(utils.ERROR, "UserHandler - 005 Invalid ID")
+				goto marshal
+			}
+			var lUser models.User
+			if lErrDec := json.NewDecoder(r.Body).Decode(&lUser); lErrDec != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 006 Invalid input"
+				log.Log(utils.ERROR, "UserHandler - 006 Invalid input")
+				goto marshal
+			}
+			if lErrUpd := c.Service.UpdateUser(lID, &lUser); lErrUpd != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 007 " + lErrUpd.Error()
+				log.Log(utils.ERROR, "UserHandler - 007 "+lErrUpd.Error())
+				goto marshal
+			}
+			lRespRec.Data = "User updated"
 		}
-		var u models.User
-		if err := json.NewDecoder(r.Body).Decode(&u); err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": "Invalid input"})
-			return
-		}
-		if err := c.Service.UpdateUser(id, &u); err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": err.Error()})
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"status": "S", "data": "User updated"})
 
 	case http.MethodDelete:
-		id, err := strconv.Atoi(path)
-		if err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": "Invalid ID"})
-			return
+		{
+			lID, lErrAtoi := strconv.Atoi(lPath)
+			if lErrAtoi != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 008 Invalid ID"
+				log.Log(utils.ERROR, "UserHandler - 008 Invalid ID")
+				goto marshal
+			}
+			if lErrDel := c.Service.UpdateUserStatus(lID); lErrDel != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "UserHandler - 009 " + lErrDel.Error()
+				log.Log(utils.ERROR, "UserHandler - 009 "+lErrDel.Error())
+				goto marshal
+			}
+			lRespRec.Data = "User deleted"
 		}
-		if err := c.Service.DeleteUser(id); err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{"status": "E", "errMsg": err.Error()})
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"status": "S", "data": "User deleted"})
-	
+
 	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		{
+			lRespRec.Status = "E"
+			lRespRec.ErrMsg = "Invalid Method"
+		}
 	}
+
+marshal:
+	lData, lErr := json.Marshal(lRespRec)
+	if lErr != nil {
+		fmt.Fprintf(w, "Error taking data"+lErr.Error())
+	} else {
+		fmt.Fprintf(w, string(lData))
+	}
+	log.Log(utils.INFO, "UserHandler (-)")
 }

@@ -27,6 +27,6 @@ func (s *UserService) UpdateUser(id int, user *models.User) error {
 	return s.Repo.UpdateUser(id, user)
 }
 
-func (s *UserService) DeleteUser(id int) error {
-	return s.Repo.DeleteUser(id)
+func (s *UserService) UpdateUserStatus(id int) error {
+	return s.Repo.UpdateUserStatus(id)
 }

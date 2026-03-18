@@ -4,22 +4,23 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"github.com/joho/godotenv"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 
 	"tea-shop-backend/models"
 )
 
 var GDB *gorm.DB
 
-// InitDB initializes the database connection
 func InitDB() error {
-	// Load environment variables from .env file
+
 	err := godotenv.Load()
 	if err != nil {
-		log.Println("Warning: Error loading .env file, continuing with existing OS environment variables")
+		log.Println("Warning: Error loading .env file")
 	}
 
 	dbHost := os.Getenv("DB_HOST")
@@ -28,18 +29,39 @@ func InitDB() error {
 	dbPassword := os.Getenv("DB_PASSWORD")
 	dbName := os.Getenv("DB_NAME")
 
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local", dbUser, dbPassword, dbHost, dbPort, dbName)
+	dsn := fmt.Sprintf(
+		"%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+		dbUser,
+		dbPassword,
+		dbHost,
+		dbPort,
+		dbName,
+	)
 
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	// ✅ GORM Logger Configuration
+	newLogger := logger.New(
+		log.New(os.Stdout, "\r\n", log.LstdFlags),
+		logger.Config{
+			SlowThreshold: time.Second,
+			LogLevel:      logger.Info, // IMPORTANT
+			Colorful:      true,
+		},
+	)
+
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
+		Logger: newLogger,
+	})
+
 	if err != nil {
 		return fmt.Errorf("failed to open database connection: %w", err)
 	}
 
 	GDB = db
-	log.Println("Successfully connected to MySQL database using GORM")
 
-	// Auto-migrate tables
+	log.Println("Successfully connected to MySQL database")
+
 	log.Println("Auto-migrating database models...")
+
 	err = GDB.AutoMigrate(
 		&models.BrokerMaster{},
 		&models.Role{},
@@ -49,6 +71,7 @@ func InitDB() error {
 		&models.Order{},
 		&models.OrderItem{},
 	)
+
 	if err != nil {
 		return fmt.Errorf("failed to auto-migrate tables: %w", err)
 	}

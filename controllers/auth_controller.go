@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"tea-shop-backend/apps/utils"
@@ -25,7 +26,6 @@ func (c *AuthController) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	log.SetSid(r)
 	log.Log(utils.INFO, "LoginHandler (+)")
 
-	// CORS Headers
 	(w).Header().Set("Access-Control-Allow-Origin", "*")
 	(w).Header().Set("Access-Control-Allow-Credentials", "true")
 	(w).Header().Set("Access-Control-Allow-Methods", "POST,OPTIONS")
@@ -36,37 +36,45 @@ func (c *AuthController) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if r.Method != http.MethodPost {
-		http.Error(w, `{"status": "E", "ErrMsg": "Method not allowed"}`, http.StatusMethodNotAllowed)
-		return
-	}
-
-	var req models.LoginRequest
-	err := json.NewDecoder(r.Body).Decode(&req)
-	if err != nil {
-		log.Log(utils.ERROR, "LoginHandler - failed to decode request body: ", err)
-		http.Error(w, `{"status": "E", "ErrMsg": "Invalid request body"}`, http.StatusBadRequest)
-		return
-	}
-
-	res, err := c.Service.Login(req)
-	
 	w.Header().Set("Content-Type", "application/json")
-	if err != nil {
-		log.Log(utils.ERROR, "LoginHandler - login failed: ", err)
-		// Custom format from earlier
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"status": "E",
-			"ErrMsg": err.Error(),
-		})
-		return
+
+	var lErr error
+	var lRespRec models.ApiResponse
+	lRespRec.Status = "S"
+
+	switch r.Method {
+	case http.MethodPost:
+		{
+			var lReq models.LoginRequest
+			if lErrDec := json.NewDecoder(r.Body).Decode(&lReq); lErrDec != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "LoginHandler - 001 Invalid request body"
+				log.Log(utils.ERROR, "LoginHandler - 001 Invalid request body")
+				goto marshal
+			}
+			lRes, lErrLogin := c.Service.Login(lReq)
+			if lErrLogin != nil {
+				lRespRec.Status = "E"
+				lRespRec.ErrMsg = "LoginHandler - 002 " + lErrLogin.Error()
+				log.Log(utils.ERROR, "LoginHandler - 002 "+lErrLogin.Error())
+				goto marshal
+			}
+			lRespRec.Data = lRes
+		}
+
+	default:
+		{
+			lRespRec.Status = "E"
+			lRespRec.ErrMsg = "Invalid Method"
+		}
 	}
 
-	// Success Response
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"status": "S",
-		"data":   res,
-	})
-
+marshal:
+	lData, lErr := json.Marshal(lRespRec)
+	if lErr != nil {
+		fmt.Fprintf(w, "Error taking data"+lErr.Error())
+	} else {
+		fmt.Fprintf(w, string(lData))
+	}
 	log.Log(utils.INFO, "LoginHandler (-)")
 }

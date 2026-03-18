@@ -7,9 +7,9 @@ import (
 // BaseAudit contains the common fields for all tables
 type BaseAudit struct {
 	ID        int       `json:"id" gorm:"primaryKey;autoIncrement"`
-	CreatedBy string       `json:"created_by"`
+	CreatedBy string    `json:"created_by"`
 	CreatedAt time.Time `json:"created_at" gorm:"autoCreateTime"`
-	UpdatedBy string       `json:"updated_by"`
+	UpdatedBy string    `json:"updated_by"`
 	UpdatedAt time.Time `json:"updated_at" gorm:"autoUpdateTime"`
 }
 
@@ -84,8 +84,7 @@ func (Product) TableName() string {
 type Order struct {
 	BaseAudit
 	BrokerID       int     `json:"broker_id" gorm:"not null"`
-	ProductID      int     `json:"product_id"`                                     // Following user requested schema
-	Quantity       int     `json:"quantity"`                                      // Following user requested schema
+	Order_Date     string  `json:"order_date"` // Following user requested schema
 	DiscountAmount float64 `json:"discount_amount" gorm:"type:decimal(10,2)"`
 	TotalAmount    float64 `json:"total_amount" gorm:"type:decimal(10,2);not null"`
 }
@@ -124,4 +123,11 @@ type LoginResponse struct {
 	Role     string     `json:"role"`
 	BrokerID int        `json:"broker_id"`
 	Menus    []MenuItem `json:"menus"`
+}
+
+// ApiResponse is used as a generic HTTP response wrapper across all controllers
+type ApiResponse struct {
+	Status string      `json:"status"`
+	ErrMsg string      `json:"errMsg,omitempty"`
+	Data   interface{} `json:"data,omitempty"`
 }

@@ -3,6 +3,7 @@ package routes
 import (
 	"net/http"
 
+	Dashboard "tea-shop-backend/apps/Dashboard/apis"
 	"tea-shop-backend/controllers"
 )
 
@@ -21,14 +22,17 @@ func SetupRoutes() {
 	// User Routes
 	http.HandleFunc("/users", userController.Handler)
 	http.HandleFunc("/users/", userController.Handler)
-	
+
 	// Product Routes
 	http.HandleFunc("/products", productController.Handler)
 	http.HandleFunc("/products/", productController.Handler)
-	
+
 	// Order Routes
 	http.HandleFunc("/orders", orderController.Handler)
 
 	// Roles Routes
-	http.HandleFunc("/roles", roleController.Handler)	
+	http.HandleFunc("/roles", roleController.Handler)
+
+	// Dashboard Routes
+	http.HandleFunc("/dashboard", Dashboard.GetDashboardData)
 }
