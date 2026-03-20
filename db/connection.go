@@ -10,8 +10,6 @@ import (
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-
-	"tea-shop-backend/models"
 )
 
 var GDB *gorm.DB
@@ -60,21 +58,21 @@ func InitDB() error {
 
 	log.Println("Successfully connected to MySQL database")
 
-	log.Println("Auto-migrating database models...")
+	// log.Println("Auto-migrating database models...")
 
-	err = GDB.AutoMigrate(
-		&models.BrokerMaster{},
-		&models.Role{},
-		&models.User{},
-		&models.RoleMenu{},
-		&models.Product{},
-		&models.Order{},
-		&models.OrderItem{},
-	)
+	// err = GDB.AutoMigrate(
+	// 	&models.BrokerMaster{},
+	// 	&models.Role{},
+	// 	&models.User{},
+	// 	&models.RoleMenu{},
+	// 	&models.Product{},
+	// 	&models.Order{},
+	// 	&models.OrderItem{},
+	// )
 
-	if err != nil {
-		return fmt.Errorf("failed to auto-migrate tables: %w", err)
-	}
+	// if err != nil {
+	// 	return fmt.Errorf("failed to auto-migrate tables: %w", err)
+	// }
 
 	return nil
 }
