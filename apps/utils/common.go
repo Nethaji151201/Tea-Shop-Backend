@@ -2,6 +2,7 @@ package utils
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -21,6 +22,7 @@ func GetBrokerID(r *http.Request) (int, error) {
 	if origin != "" {
 		origin = strings.TrimPrefix(origin, "http://")
 		origin = strings.TrimPrefix(origin, "https://")
+		fmt.Println("origin", origin)
 		if strings.Contains(origin, ":") {
 			origin = strings.Split(origin, ":")[0]
 		}
