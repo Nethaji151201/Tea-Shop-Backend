@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"tea-shop-backend/apps/utils"
 	"tea-shop-backend/models"
@@ -41,6 +42,14 @@ func (c *OrderController) Handler(w http.ResponseWriter, r *http.Request) {
 	var lRespRec models.ApiResponse
 	lRespRec.Status = "S"
 
+	lBrokerID, lErr := utils.GetBrokerID(r)
+	if lErr != nil {
+		lRespRec.Status = "E"
+		lRespRec.ErrMsg = "UserHandler - 001 " + lErr.Error()
+		log.Log(utils.ERROR, "UserHandler - 001 "+lErr.Error())
+		goto marshal
+	}
+
 	switch r.Method {
 	case http.MethodGet:
 		{
@@ -63,6 +72,8 @@ func (c *OrderController) Handler(w http.ResponseWriter, r *http.Request) {
 				log.Log(utils.ERROR, "OrderHandler - 002 Invalid input")
 				goto marshal
 			}
+			lReq.Order.BrokerID = lBrokerID
+			lReq.Order.Order_Date = time.Now().Format("2006-01-02 15:04:05")
 			if lErrCrt := c.Service.CreateOrder(lReq); lErrCrt != nil {
 				lRespRec.Status = "E"
 				lRespRec.ErrMsg = "OrderHandler - 003 " + lErrCrt.Error()

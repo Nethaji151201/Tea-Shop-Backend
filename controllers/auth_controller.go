@@ -42,6 +42,14 @@ func (c *AuthController) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	var lRespRec models.ApiResponse
 	lRespRec.Status = "S"
 
+	lBrokerID, lErr := utils.GetBrokerID(r)
+	if lErr != nil {
+		lRespRec.Status = "E"
+		lRespRec.ErrMsg = "UserHandler - 001 " + lErr.Error()
+		log.Log(utils.ERROR, "UserHandler - 001 "+lErr.Error())
+		goto marshal
+	}
+
 	switch r.Method {
 	case http.MethodPost:
 		{
@@ -52,7 +60,7 @@ func (c *AuthController) LoginHandler(w http.ResponseWriter, r *http.Request) {
 				log.Log(utils.ERROR, "LoginHandler - 001 Invalid request body")
 				goto marshal
 			}
-			lRes, lErrLogin := c.Service.Login(lReq)
+			lRes, lErrLogin := c.Service.Login(lReq, lBrokerID)
 			if lErrLogin != nil {
 				lRespRec.Status = "E"
 				lRespRec.ErrMsg = "LoginHandler - 002 " + lErrLogin.Error()

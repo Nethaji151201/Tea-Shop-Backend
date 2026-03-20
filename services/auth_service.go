@@ -18,7 +18,7 @@ func NewAuthService() *AuthService {
 }
 
 // Login validates user credentials and returns full user context (role, menus)
-func (s *AuthService) Login(req models.LoginRequest) (*models.LoginResponse, error) {
+func (s *AuthService) Login(req models.LoginRequest, BrokerId int) (*models.LoginResponse, error) {
 	// Fetch user details
 	user, err := s.Repo.GetUserByUsername(req.Username)
 	if err != nil {
@@ -52,12 +52,18 @@ func (s *AuthService) Login(req models.LoginRequest) (*models.LoginResponse, err
 		}
 	}
 
+	lBrokerDetails, lErr := s.Repo.GetBrokerDetails(BrokerId)
+	if lErr != nil {
+		return nil, lErr
+	}
+
 	// Build Response
 	res := &models.LoginResponse{
-		User:     *user,
-		Role:     roleName,
-		BrokerID: user.BrokerID,
-		Menus:    menus,
+		User:          *user,
+		Role:          roleName,
+		BrokerID:      user.BrokerID,
+		Menus:         menus,
+		BrokerDetails: lBrokerDetails,
 	}
 
 	return res, nil

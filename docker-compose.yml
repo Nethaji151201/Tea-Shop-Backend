@@ -1,0 +1,23 @@
+version: "3.8"
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    environment:
+      DB_HOST: host.docker.internal
+      DB_USER: root
+      DB_PASS: nethaji007
+      DB_NAME: tea_shop
+
+  db:
+    image: mysql:8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: nethaji007
+      MYSQL_DATABASE: tea_shop
+    ports:
+      - "3306:3306"

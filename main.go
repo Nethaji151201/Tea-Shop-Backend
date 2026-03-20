@@ -4,23 +4,32 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os"
-	"time"
 
 	"tea-shop-backend/db"
 	"tea-shop-backend/routes"
 )
 
 func main() {
-	file, err := os.OpenFile("./log/log"+time.Now().Format("02012006.15.04.05.000000000")+".log", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
-	if err != nil {
-		fmt.Println("Error open file ", err.Error())
-	}
-	defer file.Close()
-	log.SetOutput(file)
+	// logDir := "./log"
+
+	// // Create directory if not exists
+	// err := os.MkdirAll(logDir, os.ModePerm)
+	// if err != nil {
+	// 	fmt.Println("Error creating log directory:", err)
+	// 	return
+	// }
+
+	// file, err := os.OpenFile(logDir+"/log"+time.Now().Format("02012006.15.04.05.000000000")+".log",
+	// 	os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
+
+	// if err != nil {
+	// 	fmt.Println("Error open file ", err.Error())
+	// }
+	// defer file.Close()
+	// log.SetOutput(file)
 	// Initialize Database Connection
 	if err := db.InitDB(); err != nil {
-		log.Fatalf("Failed to initialize database: %v", err)
+		fmt.Println("Failed to initialize database: %v", err)
 	}
 	defer db.CloseDB()
 

@@ -41,3 +41,17 @@ func (r *AuthRepository) GetMenusByRoleID(roleID int) ([]models.RoleMenu, error)
 	}
 	return menus, nil
 }
+
+func (r *AuthRepository) GetBrokerDetails(brokerID int) (models.BrokerDetails, error) {
+	var brokerDetails models.BrokerDetails
+	// result := db.GDB.Where("broker_id = ?", brokerID).First(&brokerDetails)
+	result := db.GDB.Table(`ts_brokers_master tbm `).
+		Select(`tbm.id as broker_id, tbm.broker_name , tbd.logo `).
+		Joins(`join ts_brokers_details tbd on tbm.id = tbd.broker_Id`).
+		Where("tbm.id = ?", brokerID).
+		Scan(&brokerDetails)
+	if result.Error != nil {
+		return brokerDetails, result.Error
+	}
+	return brokerDetails, nil
+}

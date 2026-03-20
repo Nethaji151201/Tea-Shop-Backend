@@ -84,7 +84,7 @@ func (Product) TableName() string {
 type Order struct {
 	BaseAudit
 	BrokerID       int     `json:"broker_id" gorm:"not null"`
-	Order_Date     string  `json:"order_date"` // Following user requested schema
+	Order_Date     string  `json:"order_date" default:"CURRENT_DATE"` // Following user requested schema
 	DiscountAmount float64 `json:"discount_amount" gorm:"type:decimal(10,2)"`
 	TotalAmount    float64 `json:"total_amount" gorm:"type:decimal(10,2);not null"`
 }
@@ -119,10 +119,11 @@ type MenuItem struct {
 }
 
 type LoginResponse struct {
-	User     User       `json:"user"`
-	Role     string     `json:"role"`
-	BrokerID int        `json:"broker_id"`
-	Menus    []MenuItem `json:"menus"`
+	User          User          `json:"user"`
+	Role          string        `json:"role"`
+	BrokerID      int           `json:"broker_id"`
+	Menus         []MenuItem    `json:"menus"`
+	BrokerDetails BrokerDetails `json:"brokerDetails"`
 }
 
 // ApiResponse is used as a generic HTTP response wrapper across all controllers
@@ -130,4 +131,10 @@ type ApiResponse struct {
 	Status string      `json:"status"`
 	ErrMsg string      `json:"errMsg,omitempty"`
 	Data   interface{} `json:"data,omitempty"`
+}
+
+type BrokerDetails struct {
+	BrokerID   int    `json:"broker_id" gorm:"not null"`
+	BrokerName string `json:"broker_name" gorm:"size:255;not null"`
+	Logo       string `json:"logo" gorm:"size:255"`
 }
